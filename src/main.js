@@ -69,6 +69,7 @@ function openExternal(url) {
 function start() {
   app.setAppUserModelId('dev.duet.twoaccounts');
   config = new Config(app.getPath('userData'));
+  launchers.setLaunchDir(path.join(app.getPath('userData'), 'launch'));
   buildAppMenu();
   createWindow();
   createTray();

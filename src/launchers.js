@@ -85,6 +85,32 @@ function onPath(cmd) {
   return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : null;
 }
 
+// Where the small per-account launch scripts go (main.js points it at userData).
+let launchDir = path.join(os.tmpdir(), 'duet-launch');
+function setLaunchDir(dir) { launchDir = dir; }
+
+// Windows Terminal is an "app execution alias" in WindowsApps, a folder that is
+// often missing from PATH, so look there too.
+function windowsTerminal() {
+  const found = onPath('wt.exe');
+  if (found) return found;
+  const alias = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WindowsApps', 'wt.exe');
+  return exists(alias) ? alias : null;
+}
+
+// Runs a command line through cmd.exe. cmd strips the first and last quote of
+// what follows /c when there are more than two, so wrap the whole line in one
+// extra pair (/s makes that rule unconditional) and pass it verbatim.
+function cmdLine(parts) {
+  return parts.map((p) => (/^[\w\-./:\\=]+$/.test(p) ? p : `"${p}"`)).join(' ');
+}
+function detachedCmd(parts, opts = {}) {
+  return detached('cmd.exe', ['/d', '/s', '/c', `"${cmdLine(parts)}"`], { ...opts, windowsVerbatimArguments: true });
+}
+
+// Text for a .cmd file: % starts a variable there, so double it.
+const batchText = (s) => String(s).replace(/%/g, '%%');
+
 function detached(cmd, args, opts = {}) {
   const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: false, ...opts });
   child.on('error', (e) => console.error(`Duet: could not start ${cmd}:`, e.message));
@@ -99,30 +125,33 @@ function detached(cmd, args, opts = {}) {
 function openClaudeCode(id, acct, cwd, extraArgs = []) {
   const notes = prepareClaudeProfile(acct);
   cwd = cwd || os.homedir();
-  const scriptsDir = path.join(path.dirname(acct.claudeConfigDir), 'launch');
+  const scriptsDir = launchDir;
   fs.mkdirSync(scriptsDir, { recursive: true });
-  const title = `Claude Code - ${acct.name}`;
+  const title = `Claude Code - ${acct.name}`.replace(/[&|<>^%"]/g, '');
   const args = extraArgs.join(' ');
 
   if (IS_WIN) {
+    // The folder is written into the script, so cmd only ever gets one quoted path.
     const script = path.join(scriptsDir, `claude-${id}.cmd`);
     const setDir = isDefaultDir(acct.claudeConfigDir)
       ? 'set "CLAUDE_CONFIG_DIR="'
-      : `set "CLAUDE_CONFIG_DIR=${acct.claudeConfigDir}"`;
+      : `set "CLAUDE_CONFIG_DIR=${batchText(acct.claudeConfigDir)}"`;
     fs.writeFileSync(script, [
       '@echo off',
-      `title ${title.replace(/[&|<>^]/g, '')}`,
+      'chcp 65001 >nul', // read the rest of this file as UTF-8 (non-English paths)
+      `title ${title}`,
       setDir,
       'set "ANTHROPIC_API_KEY="',
-      'cd /d "%~1"',
-      `echo Duet: Claude Code as ${acct.name.replace(/[&|<>^%]/g, '')}`,
+      `cd /d "${batchText(cwd)}"`,
+      `echo Duet: Claude Code as ${title.replace(/^Claude Code - /, '')}`,
       `claude ${args}`,
       '',
     ].join('\r\n'));
-    if (onPath('wt.exe')) {
-      detached('wt.exe', ['-w', 'new', '--title', title, '-d', cwd, 'cmd', '/k', script, cwd]);
+    const wt = windowsTerminal();
+    if (wt) {
+      detached(wt, ['-w', 'new', '--title', title, '-d', cwd, 'cmd', '/d', '/k', script]);
     } else {
-      detached('cmd.exe', ['/c', 'start', `"${title}"`, 'cmd', '/k', `"${script}"`, `"${cwd}"`], { shell: false, windowsVerbatimArguments: true });
+      detachedCmd(['start', title, 'cmd', '/d', '/k', script]);
     }
   } else {
     const script = path.join(scriptsDir, `claude-${id}.sh`);
@@ -163,7 +192,7 @@ function openVSCode(id, acct, folder, userData) {
   if (folder) args.push(folder);
   // code.cmd is a batch file, which Node only runs through a shell.
   if (IS_WIN) {
-    detached('cmd.exe', ['/c', code, ...args], { env: accountEnv(acct), windowsHide: true });
+    detachedCmd([code, ...args], { env: accountEnv(acct), windowsHide: true });
   } else {
     detached(code, args, { env: accountEnv(acct) });
   }
@@ -198,5 +227,5 @@ function openClaudeDesktop(id, acct, userData) {
 
 module.exports = {
   prepareClaudeProfile, openClaudeCode, openVSCode, openClaudeDesktop,
-  claudeDesktopPath, accountEnv, isDefaultDir, onPath,
+  claudeDesktopPath, accountEnv, isDefaultDir, onPath, setLaunchDir, windowsTerminal, cmdLine,
 };

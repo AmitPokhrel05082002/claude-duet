@@ -6,8 +6,22 @@
 const EXTRACT_CONVERSATION = `(() => {
   const pick = [
     ['User', '[data-testid="user-message"]'],
-    ['Claude', '.font-claude-response, [data-testid="assistant-message"], .font-claude-message'],
+    ['Claude', '[data-testid="assistant-message"], .font-claude-response, .font-claude-message'],
   ];
+  // Parts of a message row that are page controls, not what was said.
+  const NOT_TEXT = '[data-testid="TurnStatus"], [data-testid="message-actions"], [data-testid="user-message-actions"], .cds-message-actions';
+  const textOf = (el) => {
+    let text = el.innerText || '';
+    // innerText needs the live layout, so take the controls' text back out
+    // rather than reading a detached clone (which would lose line breaks).
+    el.querySelectorAll(NOT_TEXT).forEach((c) => {
+      const t = (c.innerText || '').trim();
+      if (!t) return;
+      const i = text.lastIndexOf(t);
+      if (i >= 0) text = text.slice(0, i) + text.slice(i + t.length);
+    });
+    return text.trim();
+  };
   const all = [];
   for (const [who, sel] of pick) {
     document.querySelectorAll(sel).forEach((el) => all.push({ who, el }));
@@ -19,7 +33,7 @@ const EXTRACT_CONVERSATION = `(() => {
   for (const item of all) {
     if (taken.some((t) => t.contains(item.el))) continue;
     taken.push(item.el);
-    const text = (item.el.innerText || '').trim();
+    const text = textOf(item.el);
     if (text) parts.push(item.who + ':\\n' + text);
   }
   let transcript = parts.join('\\n\\n');
@@ -34,7 +48,8 @@ const EXTRACT_CONVERSATION = `(() => {
 // Puts text into the message box. Returns true when it found the box.
 function fillComposer(text) {
   return `(() => {
-    const box = document.querySelector('div.ProseMirror[contenteditable="true"]')
+    const box = document.querySelector('[data-testid="chat-input"][contenteditable="true"]')
+      || document.querySelector('div.ProseMirror[contenteditable="true"]')
       || document.querySelector('[contenteditable="true"][role="textbox"]')
       || document.querySelector('fieldset [contenteditable="true"]')
       || document.querySelector('textarea');
@@ -61,13 +76,19 @@ function fillComposer(text) {
   })()`;
 }
 
-const COMPOSER_READY = `!!(document.querySelector('div.ProseMirror[contenteditable="true"]')
+const COMPOSER_READY = `!!(document.querySelector('[data-testid="chat-input"][contenteditable="true"]')
+  || document.querySelector('div.ProseMirror[contenteditable="true"]')
   || document.querySelector('[contenteditable="true"][role="textbox"]')
   || document.querySelector('textarea'))`;
 
 // Clicks the send button if there is one; returns true when clicked.
 const CLICK_SEND = `(() => {
-  const b = document.querySelector('button[aria-label="Send message"], button[aria-label="Send Message"], button[aria-label*="Send" i]:not([disabled])');
+  // Only look near the message box: chat titles in the sidebar can contain
+  // "Send" too (their "More options for …" buttons).
+  const box = document.querySelector('[data-testid="chat-input"]') || document.querySelector('div.ProseMirror[contenteditable="true"]');
+  const scope = (box && (box.closest('fieldset') || box.closest('form'))) || document;
+  const b = document.querySelector('button[data-testid="chat-input-send"]')
+    || scope.querySelector('button[aria-label="Send message"], button[aria-label="Send Message"]');
   if (b && !b.disabled) { b.click(); return true; }
   return false;
 })()`;
