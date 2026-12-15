@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#262422"/><stop offset="1" stop-color="#1a1918"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <!-- logo: two overlapping circles -->
+  <circle cx="190" cy="180" r="92" fill="#d97757"/>
+  <circle cx="290" cy="180" r="92" fill="#2f9e94" fill-opacity="0.92"/>
+  <path d="M240 103 A92 92 0 0 1 240 257 A92 92 0 0 1 240 103 Z" fill="#ece9e3" fill-opacity="0.18"/>
+  <text x="440" y="165" font-size="84" font-weight="700" fill="#ece9e3">Duet</text>
+  <text x="444" y="218" font-size="30" fill="#ece9e3">Two Claude accounts. One window.</text>
+  <text x="444" y="262" font-size="20" fill="#a39e94">Side by side · Send to both · Move a chat · Usage meters · Deploy to Vercel</text>
+  <text x="444" y="300" font-size="16" fill="#7d786f">Free and open source · Windows · Unofficial, not made by Anthropic</text>
+</svg>

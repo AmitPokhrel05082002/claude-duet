@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="1200" height="720" rx="12" fill="#1f1e1d" stroke="#3a3835"/>
+  <!-- title strip -->
+  <rect x="0" y="0" width="1200" height="30" rx="12" fill="#171615"/>
+  <rect x="0" y="18" width="1200" height="12" fill="#171615"/>
+  <text x="1110" y="20" fill="#7d786f" font-size="14">—   ☐   ✕</text>
+  <!-- top bar -->
+  <g transform="translate(0,30)">
+    <line x1="0" y1="46" x2="1200" y2="46" stroke="#3a3835"/>
+    <circle cx="22" cy="23" r="8" fill="#d97757"/><circle cx="31" cy="23" r="8" fill="#2f9e94" fill-opacity="0.92"/>
+    <text x="46" y="28" fill="#ece9e3" font-weight="600">Duet</text>
+    <g transform="translate(100,9)">
+      <rect width="112" height="28" rx="6" fill="#ffffff1c" stroke="#6a655d"/><text x="12" y="19" fill="#ece9e3">◫ Side by side</text>
+      <rect x="111" width="82" height="28" fill="#2a2927" stroke="#3a3835"/><text x="122" y="19" fill="#a39e94">⬒ Stacked</text>
+      <rect x="192" width="80" height="28" fill="#2a2927" stroke="#3a3835"/><text x="204" y="19" fill="#a39e94">Account A</text>
+      <rect x="271" width="80" height="28" rx="6" fill="#2a2927" stroke="#3a3835"/><text x="283" y="19" fill="#a39e94">Account B</text>
+    </g>
+    <g transform="translate(470,9)">
+      <rect width="440" height="28" rx="6" fill="#2a2927" stroke="#3a3835"/>
+      <text x="10" y="19" fill="#7d786f">Type once, send to both accounts…</text>
+      <rect x="446" width="58" height="28" rx="6" fill="#d97757"/><text x="461" y="19" fill="#fff">Both</text>
+      <rect x="508" width="88" height="28" rx="6" fill="#2a2927" stroke="#3a3835"/><rect x="508" width="3" height="28" fill="#d97757"/><text x="520" y="19" fill="#ece9e3">Account A</text>
+      <rect x="600" width="88" height="28" rx="6" fill="#2a2927" stroke="#3a3835"/><rect x="600" width="3" height="28" fill="#2f9e94"/><text x="612" y="19" fill="#ece9e3">Account B</text>
+    </g>
+    <text x="1170" y="30" fill="#a39e94" font-size="18">⚙</text>
+  </g>
+  <!-- panes -->
+  <g id="paneA" transform="translate(0,76)">
+    <rect width="599" height="34" fill="#2a2927"/><rect width="599" height="3" fill="#d97757"/>
+    <circle cx="16" cy="18" r="5" fill="#d97757"/><text x="28" y="22" fill="#ece9e3" font-weight="600">Account A</text>
+    <rect x="104" y="12" width="46" height="5" rx="2" fill="#3a3835"/><rect x="104" y="12" width="30" height="5" rx="2" fill="#e3b341"/>
+    <rect x="104" y="20" width="46" height="5" rx="2" fill="#3a3835"/><rect x="104" y="20" width="14" height="5" rx="2" fill="#5bb98c"/>
+    <text x="158" y="22" fill="#a39e94" font-size="11">5h 64% · 7d 31%</text>
+    <g font-size="11" fill="#ece9e3">
+      <rect x="262" y="7" width="20" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="267" y="22">←</text>
+      <rect x="286" y="7" width="44" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="292" y="22">+ New</text>
+      <rect x="334" y="7" width="40" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="340" y="22">Chats</text>
+      <rect x="378" y="7" width="84" height="21" rx="5" fill="none" stroke="#2f9e94"/><text x="384" y="22">Move to B ▸</text>
+      <rect x="466" y="7" width="38" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="472" y="22">Code</text>
+      <rect x="508" y="7" width="48" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="513" y="22">Deploy</text>
+      <rect x="560" y="7" width="18" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="564" y="22">⋯</text>
+    </g>
+    <rect y="34" width="599" height="610" fill="#262624"/>
+    <!-- placeholder conversation -->
+    <rect x="300" y="70" width="250" height="40" rx="12" fill="#34322f"/>
+    <rect x="316" y="84" width="200" height="8" rx="4" fill="#5a5650"/>
+    <rect x="60" y="140" width="420" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="160" width="460" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="180" width="380" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="200" width="300" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="230" width="440" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="250" width="350" height="8" rx="4" fill="#4a4743"/>
+    <rect x="270" y="300" width="280" height="40" rx="12" fill="#34322f"/>
+    <rect x="286" y="314" width="220" height="8" rx="4" fill="#5a5650"/>
+    <rect x="60" y="370" width="400" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="390" width="440" height="8" rx="4" fill="#4a4743"/>
+    <rect x="60" y="410" width="260" height="8" rx="4" fill="#4a4743"/>
+    <rect x="40" y="540" width="520" height="70" rx="14" fill="#2f2d2a" stroke="#3a3835"/>
+    <text x="58" y="570" fill="#7d786f">Message box</text>
+  </g>
+  <rect x="599" y="76" width="2" height="644" fill="#171615"/>
+  <g transform="translate(601,76)">
+    <rect width="599" height="34" fill="#2a2927"/><rect width="599" height="3" fill="#2f9e94"/>
+    <circle cx="16" cy="18" r="5" fill="#2f9e94"/><text x="28" y="22" fill="#ece9e3" font-weight="600">Account B</text>
+    <rect x="104" y="12" width="46" height="5" rx="2" fill="#3a3835"/><rect x="104" y="12" width="6" height="5" rx="2" fill="#5bb98c"/>
+    <rect x="104" y="20" width="46" height="5" rx="2" fill="#3a3835"/><rect x="104" y="20" width="9" height="5" rx="2" fill="#5bb98c"/>
+    <text x="158" y="22" fill="#a39e94" font-size="11">5h 12% · 7d 18%</text>
+    <g font-size="11" fill="#ece9e3">
+      <rect x="262" y="7" width="20" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="267" y="22">←</text>
+      <rect x="286" y="7" width="44" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="292" y="22">+ New</text>
+      <rect x="334" y="7" width="40" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="340" y="22">Chats</text>
+      <rect x="378" y="7" width="84" height="21" rx="5" fill="none" stroke="#d97757"/><text x="384" y="22">Move to A ▸</text>
+      <rect x="466" y="7" width="38" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="472" y="22">Code</text>
+      <rect x="508" y="7" width="48" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="513" y="22">Deploy</text>
+      <rect x="560" y="7" width="18" height="21" rx="5" fill="none" stroke="#3a3835"/><text x="564" y="22">⋯</text>
+    </g>
+    <rect y="34" width="599" height="610" fill="#262624"/>
+    <circle cx="300" cy="260" r="26" fill="#2f9e94" fill-opacity="0.25"/>
+    <rect x="200" y="310" width="200" height="12" rx="6" fill="#4a4743"/>
+    <rect x="40" y="540" width="520" height="70" rx="14" fill="#2f2d2a" stroke="#3a3835"/>
+    <text x="58" y="570" fill="#7d786f">Message box</text>
+  </g>
+</svg>
