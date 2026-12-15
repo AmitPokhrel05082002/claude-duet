@@ -1,0 +1,28 @@
+{
+  "name": "claude-duet",
+  "productName": "Duet",
+  "version": "0.1.0",
+  "description": "Use two Claude accounts at the same time: claude.ai side by side, plus Claude Code, VS Code and Claude Desktop per account. Unofficial.",
+  "main": "src/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node tools/make-icon.js",
+    "test": "node --test tools/core.test.js",
+    "dist": "electron-builder --win nsis portable",
+    "dist:zip": "electron-builder --win zip"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "dev.duet.twoaccounts",
+    "productName": "Duet",
+    "files": ["src/**", "assets/**", "package.json"],
+    "win": { "icon": "assets/icon.png", "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "icon": "assets/icon.png" },
+    "linux": { "icon": "assets/icon.png", "target": ["AppImage"] }
+  }
+}

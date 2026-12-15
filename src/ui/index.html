@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+  <title>Duet</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand"><img src="../../assets/icon.png" alt=""><span>Duet</span></div>
+    <div class="seg" id="layouts" role="group" aria-label="Layout">
+      <button data-layout="split" title="Side by side (Ctrl+3)">◫ Side by side</button>
+      <button data-layout="stacked" title="Stacked (Ctrl+4)">⬒ Stacked</button>
+      <button data-layout="a" title="Only account A (Ctrl+1)" id="only-a">A</button>
+      <button data-layout="b" title="Only account B (Ctrl+2)" id="only-b">B</button>
+    </div>
+    <form id="broadcast" autocomplete="off">
+      <input id="bc-text" type="text" placeholder="Type once, send to both accounts…" aria-label="Message for both accounts">
+      <button type="submit" data-target="both" class="primary" title="Put this message in both panes">Both</button>
+      <button type="button" data-target="a" class="tgt" id="bc-a">A</button>
+      <button type="button" data-target="b" class="tgt" id="bc-b">B</button>
+    </form>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <button id="settings-btn" class="icon" title="Settings (Ctrl+,)" aria-label="Settings">⚙</button>
+  </header>
+
+  <div id="heads"></div>
+
+  <template id="head-tpl">
+    <div class="head">
+      <span class="dot"></span>
+      <span class="name"></span>
+      <span class="meter" title="">
+        <span class="bar five"><i></i></span>
+        <span class="bar seven"><i></i></span>
+        <span class="usage-text"></span>
+      </span>
+      <span class="title"></span>
+      <span class="actions">
+        <button data-act="back" title="Back">←</button>
+        <button data-act="new" title="New chat (Ctrl+Shift+O)">＋ New</button>
+        <button data-act="recents" title="Your chats in this account">Chats</button>
+        <button data-act="handoff" class="handoff" title="Continue this conversation in the other account (Ctrl+Shift+H)">Move to ▸</button>
+        <button data-act="code" title="Open Claude Code as this account">Code</button>
+        <button data-act="more" title="More">⋯</button>
+        <button data-act="focus" class="focus" title="Show only this account / both">⤢</button>
+      </span>
+    </div>
+  </template>
+
+  <div id="settings" class="overlay" hidden>
+    <form id="settings-form" class="sheet">
+      <h1>Settings</h1>
+      <div class="cols">
+        <fieldset data-id="a">
+          <legend>Account A</legend>
+          <label>Name <input name="name" maxlength="40" required></label>
+          <label>Colour <input name="color" type="color"></label>
+          <label>Claude Code folder
+            <span class="row"><input name="claudeConfigDir" spellcheck="false"><button type="button" class="pick">Browse…</button></span>
+          </label>
+          <p class="hint dir-hint"></p>
+          <label class="check"><input type="checkbox" name="shareWithDefault"> Share my Claude Code settings, skills and chat history with this account</label>
+        </fieldset>
+        <fieldset data-id="b">
+          <legend>Account B</legend>
+          <label>Name <input name="name" maxlength="40" required></label>
+          <label>Colour <input name="color" type="color"></label>
+          <label>Claude Code folder
+            <span class="row"><input name="claudeConfigDir" spellcheck="false"><button type="button" class="pick">Browse…</button></span>
+          </label>
+          <p class="hint dir-hint"></p>
+          <label class="check"><input type="checkbox" name="shareWithDefault"> Share my Claude Code settings, skills and chat history with this account</label>
+        </fieldset>
+      </div>
+      <fieldset>
+        <legend>General</legend>
+        <label>Warn me when an account reaches <input name="usageAlertPct" type="number" min="50" max="100" step="1" class="narrow">% of its limit</label>
+        <label class="check"><input type="checkbox" name="autoSendBroadcast"> "Send to both" also presses Send</label>
+        <label class="check"><input type="checkbox" name="closeToTray"> Closing the window keeps Duet in the tray</label>
+        <label class="check"><input type="checkbox" name="openAtLogin"> Start Duet when I sign in to my computer</label>
+      </fieldset>
+      <p class="hint">Each pane is its own browser profile, so both accounts stay signed in to claude.ai. The usage meters read the login Claude Code saved for each account. Use "Sign in to Claude Code" once per account to turn them on.</p>
+      <div class="buttons">
+        <span class="version"></span>
+        <button type="button" id="settings-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="ui.js"></script>
+</body>
+</html>
