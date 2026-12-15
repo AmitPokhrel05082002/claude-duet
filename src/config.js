@@ -26,6 +26,9 @@ function defaults(userData) {
     usageAlertPct: 90,
     autoSendBroadcast: false,
     recentFolders: [],
+    // Vercel: both accounts share one Vercel login unless separateAccounts is on.
+    vercel: { separateAccounts: false, production: true },
+    deployFolders: [],
     closeToTray: true,
     trayHintShown: false,
     window: { width: 1500, height: 900 },
@@ -62,6 +65,13 @@ class Config {
   addRecentFolder(dir) {
     const list = [dir, ...this.data.recentFolders.filter((d) => d !== dir)].slice(0, 6);
     this.update({ recentFolders: list });
+  }
+  removeDeployFolder(dir) {
+    this.update({ deployFolders: this.data.deployFolders.filter((d) => d !== dir) });
+  }
+  addDeployFolder(dir) {
+    const list = [dir, ...this.data.deployFolders.filter((d) => d !== dir)].slice(0, 6);
+    this.update({ deployFolders: list });
   }
   save() {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });

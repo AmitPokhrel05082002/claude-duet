@@ -143,11 +143,20 @@ async function openSettings() {
   form.autoSendBroadcast.checked = s.autoSendBroadcast;
   form.closeToTray.checked = s.closeToTray;
   form.openAtLogin.checked = s.openAtLogin;
+  form.vercelSeparate.checked = !!s.vercel.separateAccounts;
+  form.vercelTarget.value = s.vercel.production ? 'production' : 'preview';
+  vercelHint();
   $('.version', form).textContent = `Duet ${s.version} · unofficial, not made by Anthropic`;
   $('#settings').hidden = false;
   await duet.overlay(true);
   form.querySelector('[name=name]').focus();
 }
+function vercelHint() {
+  $('.vercel-hint', form).textContent = form.vercelSeparate.checked
+    ? 'Each account signs in to its own Vercel account (Deploy menu > Sign in to Vercel, once per account).'
+    : 'Both accounts deploy with the same Vercel login: the one the vercel command uses on this computer.';
+}
+form.vercelSeparate.addEventListener('change', vercelHint);
 async function closeSettings() {
   $('#settings').hidden = true;
   await duet.overlay(false);
@@ -176,6 +185,8 @@ form.addEventListener('submit', async (e) => {
     autoSendBroadcast: form.autoSendBroadcast.checked,
     closeToTray: form.closeToTray.checked,
     openAtLogin: form.openAtLogin.checked,
+    vercelSeparate: form.vercelSeparate.checked,
+    vercelTarget: form.vercelTarget.value,
   });
   render(s);
   closeSettings();

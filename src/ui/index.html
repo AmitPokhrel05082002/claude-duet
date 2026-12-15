@@ -43,6 +43,7 @@
         <button data-act="recents" title="Your chats in this account">Chats</button>
         <button data-act="handoff" class="handoff" title="Continue this conversation in the other account (Ctrl+Shift+H)">Move to ▸</button>
         <button data-act="code" title="Open Claude Code as this account">Code</button>
+        <button data-act="deploy" title="Deploy or redeploy a website to Vercel (Ctrl+Shift+D redeploys the last one)">Deploy</button>
         <button data-act="more" title="More">⋯</button>
         <button data-act="focus" class="focus" title="Show only this account / both">⤢</button>
       </span>
@@ -80,6 +81,17 @@
         <label class="check"><input type="checkbox" name="autoSendBroadcast"> "Send to both" also presses Send</label>
         <label class="check"><input type="checkbox" name="closeToTray"> Closing the window keeps Duet in the tray</label>
         <label class="check"><input type="checkbox" name="openAtLogin"> Start Duet when I sign in to my computer</label>
+      </fieldset>
+      <fieldset>
+        <legend>Vercel</legend>
+        <label class="check"><input type="checkbox" name="vercelSeparate"> Use a separate Vercel login for each account</label>
+        <p class="hint vercel-hint"></p>
+        <label>Deploy button publishes to
+          <select name="vercelTarget">
+            <option value="production">Production (your live site)</option>
+            <option value="preview">Preview (a test link; the live site is not changed)</option>
+          </select>
+        </label>
       </fieldset>
       <p class="hint">Each pane is its own browser profile, so both accounts stay signed in to claude.ai. The usage meters read the login Claude Code saved for each account. Use "Sign in to Claude Code" once per account to turn them on.</p>
       <div class="buttons">

@@ -85,9 +85,13 @@ function onPath(cmd) {
   return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : null;
 }
 
-// Where the small per-account launch scripts go (main.js points it at userData).
+// Where the small launch scripts and tools go (main.js points it at userData).
 let launchDir = path.join(os.tmpdir(), 'duet-launch');
-function setLaunchDir(dir) { launchDir = dir; }
+let toolsDir = path.join(os.tmpdir(), 'duet-tools');
+function setDataDir(userData) {
+  launchDir = path.join(userData, 'launch');
+  toolsDir = path.join(userData, 'tools');
+}
 
 // Windows Terminal is an "app execution alias" in WindowsApps, a folder that is
 // often missing from PATH, so look there too.
@@ -118,33 +122,26 @@ function detached(cmd, args, opts = {}) {
   return child;
 }
 
-// Writes a small script that sets the account's folder and runs `claude`,
-// then opens it in a new terminal window. A script is used instead of passing
-// the environment because Windows Terminal may hand new tabs to an existing
-// window that never saw our environment.
-function openClaudeCode(id, acct, cwd, extraArgs = []) {
-  const notes = prepareClaudeProfile(acct);
-  cwd = cwd || os.homedir();
-  const scriptsDir = launchDir;
-  fs.mkdirSync(scriptsDir, { recursive: true });
-  const title = `Claude Code - ${acct.name}`.replace(/[&|<>^%"]/g, '');
-  const args = extraArgs.join(' ');
+// Text for an `echo` line in a .cmd file: drop characters cmd treats specially.
+const echoText = (s) => String(s).replace(/[&|<>^%"]/g, '');
+const shQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
+// Writes a small script and opens it in a new terminal window that stays open.
+// A script is used instead of passing the environment because Windows Terminal
+// may hand new tabs to an existing window that never saw our environment.
+// `win` and `sh` are the script's own lines; the folder is written into the
+// script, so cmd only ever gets one quoted path.
+function openTerminal(name, title, cwd, { win, sh }) {
+  fs.mkdirSync(launchDir, { recursive: true });
+  title = echoText(title);
   if (IS_WIN) {
-    // The folder is written into the script, so cmd only ever gets one quoted path.
-    const script = path.join(scriptsDir, `claude-${id}.cmd`);
-    const setDir = isDefaultDir(acct.claudeConfigDir)
-      ? 'set "CLAUDE_CONFIG_DIR="'
-      : `set "CLAUDE_CONFIG_DIR=${batchText(acct.claudeConfigDir)}"`;
+    const script = path.join(launchDir, `${name}.cmd`);
     fs.writeFileSync(script, [
       '@echo off',
       'chcp 65001 >nul', // read the rest of this file as UTF-8 (non-English paths)
       `title ${title}`,
-      setDir,
-      'set "ANTHROPIC_API_KEY="',
       `cd /d "${batchText(cwd)}"`,
-      `echo Duet: Claude Code as ${title.replace(/^Claude Code - /, '')}`,
-      `claude ${args}`,
+      ...win,
       '',
     ].join('\r\n'));
     const wt = windowsTerminal();
@@ -153,27 +150,44 @@ function openClaudeCode(id, acct, cwd, extraArgs = []) {
     } else {
       detachedCmd(['start', title, 'cmd', '/d', '/k', script]);
     }
-  } else {
-    const script = path.join(scriptsDir, `claude-${id}.sh`);
-    const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-    fs.writeFileSync(script, [
-      '#!/bin/sh',
-      isDefaultDir(acct.claudeConfigDir) ? 'unset CLAUDE_CONFIG_DIR' : `export CLAUDE_CONFIG_DIR=${q(acct.claudeConfigDir)}`,
-      'unset ANTHROPIC_API_KEY',
-      `cd ${q(cwd)} || exit 1`,
-      `echo ${q('Duet: Claude Code as ' + acct.name)}`,
-      `claude ${args}`,
-      'exec "${SHELL:-/bin/sh}"',
-      '',
-    ].join('\n'), { mode: 0o755 });
-    if (process.platform === 'darwin') {
-      detached('open', ['-a', 'Terminal', script]);
-    } else {
-      const term = ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm'].find(onPath);
-      if (!term) throw new Error('No terminal program found');
-      detached(term, term === 'gnome-terminal' ? ['--', script] : ['-e', script]);
-    }
+    return;
   }
+  const script = path.join(launchDir, `${name}.sh`);
+  fs.writeFileSync(script, [
+    '#!/bin/sh',
+    `cd ${shQuote(cwd)} || exit 1`,
+    ...sh,
+    'exec "${SHELL:-/bin/sh}"',
+    '',
+  ].join('\n'), { mode: 0o755 });
+  if (process.platform === 'darwin') {
+    detached('open', ['-a', 'Terminal', script]);
+  } else {
+    const term = ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm'].find(onPath);
+    if (!term) throw new Error('No terminal program found');
+    detached(term, term === 'gnome-terminal' ? ['--', script] : ['-e', script]);
+  }
+}
+
+// Opens a terminal running `claude` with the account's CLAUDE_CONFIG_DIR.
+function openClaudeCode(id, acct, cwd, extraArgs = []) {
+  const notes = prepareClaudeProfile(acct);
+  const isDefault = isDefaultDir(acct.claudeConfigDir);
+  const args = extraArgs.join(' ');
+  openTerminal(`claude-${id}`, `Claude Code - ${acct.name}`, cwd || os.homedir(), {
+    win: [
+      isDefault ? 'set "CLAUDE_CONFIG_DIR="' : `set "CLAUDE_CONFIG_DIR=${batchText(acct.claudeConfigDir)}"`,
+      'set "ANTHROPIC_API_KEY="',
+      `echo Duet: Claude Code as ${echoText(acct.name)}`,
+      `claude ${args}`,
+    ],
+    sh: [
+      isDefault ? 'unset CLAUDE_CONFIG_DIR' : `export CLAUDE_CONFIG_DIR=${shQuote(acct.claudeConfigDir)}`,
+      'unset ANTHROPIC_API_KEY',
+      `echo ${shQuote('Duet: Claude Code as ' + acct.name)}`,
+      `claude ${args}`,
+    ],
+  });
   return notes;
 }
 
@@ -225,7 +239,116 @@ function openClaudeDesktop(id, acct, userData) {
   detached(exe, args, { env: accountEnv(acct) });
 }
 
+// ---------- Vercel ----------
+// Deploys a folder with Vercel's own command-line tool, in a terminal, so its
+// sign-in and first-time project questions work as usual. Duet never sees the
+// Vercel login: the tool keeps it in its global config folder. Both accounts
+// share that login unless "separate" is on, which gives each account its own
+// folder (the tool's --global-config option).
+
+// Arguments for the Vercel tool. action: deploy | login | logout | whoami.
+function vercelArgs(action, { production = true, configDir = null } = {}) {
+  const args = [action];
+  if (action === 'deploy' && production) args.push('--prod');
+  if (configDir) args.push('--global-config', configDir);
+  return args;
+}
+
+// The Vercel project a folder is linked to, from the .vercel/project.json the
+// Vercel tool writes on the first deploy: { name } or null if not set up yet.
+function vercelProject(folder) {
+  try {
+    const p = JSON.parse(fs.readFileSync(path.join(folder, '.vercel', 'project.json'), 'utf8'));
+    if (!p.projectId) return null;
+    return { name: typeof p.projectName === 'string' && p.projectName ? p.projectName : null };
+  } catch {
+    return null;
+  }
+}
+
+// The account's own Vercel login folder, or null for the shared one.
+function vercelConfigDir(id, userData, separate) {
+  return separate ? path.join(userData, 'profiles', id, 'vercel') : null;
+}
+
+// Runs the copy of the tool Duet installed in its own folder. It is started
+// with Node directly, so it works even when npm is set not to create command
+// links (bin-links=false), which breaks `npx vercel`.
+const VERCEL_RUNNER = `// Written by Duet: runs the Vercel tool installed in Duet's folder.
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const [dir, ...args] = process.argv.slice(2);
+const pkgFile = path.join(dir, 'node_modules', 'vercel', 'package.json');
+let bin;
+try {
+  const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+  bin = typeof pkg.bin === 'string' ? pkg.bin : (pkg.bin.vercel || pkg.bin.vc);
+} catch (e) {
+  console.error('Duet: the Vercel tool is not installed in ' + dir + ' (' + e.message + ').');
+  process.exit(1);
+}
+const r = spawnSync(process.execPath, [path.join(path.dirname(pkgFile), bin), ...args], { stdio: 'inherit' });
+process.exit(r.status === null ? 1 : r.status);
+`;
+
+// action: deploy | login | logout. opts: { folder, production, configDir, label }
+function openVercel(id, action, opts = {}) {
+  const { production = true, configDir = null, label = '' } = opts;
+  const folder = opts.folder || os.homedir();
+  if (configDir) fs.mkdirSync(configDir, { recursive: true });
+  const args = vercelArgs(action, { production, configDir });
+  const global = onPath(IS_WIN ? 'vercel.cmd' : 'vercel') || (IS_WIN ? onPath('vercel.exe') : null);
+  const node = onPath('node');
+  const npm = onPath(IS_WIN ? 'npm.cmd' : 'npm');
+  if (!global && !(node && npm)) {
+    throw new Error('Deploying to Vercel needs Node.js. Install it from nodejs.org, then try again.');
+  }
+  const toolDir = path.join(toolsDir, 'vercel');
+  const runner = path.join(toolsDir, 'vercel-run.js');
+  if (!global) {
+    fs.mkdirSync(toolDir, { recursive: true });
+    fs.writeFileSync(runner, VERCEL_RUNNER);
+  }
+  const pkg = path.join(toolDir, 'node_modules', 'vercel', 'package.json');
+  const login = configDir ? `${label}'s own Vercel login` : 'the shared Vercel login';
+  const what = action === 'deploy'
+    ? `Deploying ${path.basename(folder)} to Vercel (${production ? 'production' : 'preview'}) with ${login}.`
+    : action === 'login' ? `Sign in to Vercel (${login}).` : `Signing out of Vercel (${login}).`;
+  const firstTime = action === 'deploy' ? 'The first time, Vercel asks you to sign in and to set up the project.' : '';
+
+  const winQ = (a) => `"${batchText(a)}"`;
+  const win = [`echo Duet: ${echoText(what)}`];
+  if (firstTime) win.push(`echo ${echoText(firstTime)}`);
+  win.push('echo.');
+  if (global) {
+    win.push(`call vercel ${args.map(winQ).join(' ')}`);
+  } else {
+    win.push(
+      `if not exist "${batchText(pkg)}" (`,
+      '  echo Duet: installing the Vercel command-line tool, first time only...',
+      `  call npm install --prefix "${batchText(toolDir)}" vercel@latest --no-audit --no-fund --loglevel=error`,
+      ')',
+      `node "${batchText(runner)}" "${batchText(toolDir)}" ${args.map(winQ).join(' ')}`,
+    );
+  }
+  win.push('echo.', 'echo Duet: finished. You can close this window.');
+
+  const sh = [`echo ${shQuote('Duet: ' + what)}`];
+  if (firstTime) sh.push(`echo ${shQuote(firstTime)}`);
+  if (global) {
+    sh.push(`vercel ${args.map(shQuote).join(' ')}`);
+  } else {
+    sh.push(
+      `[ -f ${shQuote(pkg)} ] || { echo 'Duet: installing the Vercel command-line tool, first time only...'; npm install --prefix ${shQuote(toolDir)} vercel@latest --no-audit --no-fund --loglevel=error; }`,
+      `node ${shQuote(runner)} ${shQuote(toolDir)} ${args.map(shQuote).join(' ')}`,
+    );
+  }
+  openTerminal(`vercel-${id}`, action === 'deploy' ? `Vercel - ${path.basename(folder)}` : 'Vercel', folder, { win, sh });
+}
+
 module.exports = {
-  prepareClaudeProfile, openClaudeCode, openVSCode, openClaudeDesktop,
-  claudeDesktopPath, accountEnv, isDefaultDir, onPath, setLaunchDir, windowsTerminal, cmdLine,
+  prepareClaudeProfile, openClaudeCode, openVSCode, openClaudeDesktop, openVercel,
+  claudeDesktopPath, accountEnv, isDefaultDir, onPath, setDataDir, windowsTerminal, cmdLine,
+  vercelArgs, vercelConfigDir, vercelProject, VERCEL_RUNNER,
 };

@@ -6,6 +6,7 @@ const {
   app, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, shell, dialog,
   Notification, nativeImage, session, clipboard,
 } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { Config } = require('./config');
 const { UsageWatcher, summary, highest } = require('./usage');
@@ -69,7 +70,7 @@ function openExternal(url) {
 function start() {
   app.setAppUserModelId('dev.duet.twoaccounts');
   config = new Config(app.getPath('userData'));
-  launchers.setLaunchDir(path.join(app.getPath('userData'), 'launch'));
+  launchers.setDataDir(app.getPath('userData'));
   buildAppMenu();
   createWindow();
   createTray();
@@ -250,6 +251,7 @@ function state() {
   return {
     layout: c.layout, accounts, usageAlertPct: c.usageAlertPct, autoSendBroadcast: c.autoSendBroadcast,
     closeToTray: c.closeToTray, openAtLogin: !!c.openAtLogin, recentFolders: c.recentFolders,
+    vercel: c.vercel, deployFolders: c.deployFolders,
     hasDesktop: !!launchers.claudeDesktopPath(), platform: process.platform, version: app.getVersion(),
   };
 }
@@ -374,6 +376,7 @@ function paneAction(id, action) {
     case 'usage': wc.loadURL('https://claude.ai/settings/usage').catch(() => {}); break;
     case 'handoff': handoff(id, other); break;
     case 'code': launch('code', id); break;
+    case 'deploy': Menu.buildFromTemplate(deployMenu(id)).popup({ window: win }); break;
     case 'more': showMoreMenu(id); break;
     case 'focus': setLayout(config.get().layout === id ? 'split' : id); break;
     case 'copy-link': clipboard.writeText(wc.getURL()); toast('Link copied.'); break;
@@ -402,6 +405,7 @@ function showMoreMenu(id) {
     { label: 'Open VS Code in folder…', click: () => launch('vscode', id) },
     { label: 'Open Claude Desktop', enabled: !!launchers.claudeDesktopPath(), click: () => launch('desktop', id) },
     { label: 'Sign in to Claude Code…', click: () => launch('signin', id) },
+    { label: 'Deploy to Vercel', submenu: deployMenu(id) },
     { type: 'separator' },
     { label: 'Usage page on claude.ai', click: () => paneAction(id, 'usage') },
     { label: 'Refresh usage meters', click: () => usage.refreshAll() },
@@ -413,13 +417,52 @@ function showMoreMenu(id) {
   ]).popup({ window: win });
 }
 
+// Ctrl+Shift+D: deploy the last project again (or pick a folder the first time).
+function redeployLast(id) {
+  const last = config.get().deployFolders[0];
+  launch('deploy', id, last);
+}
+
+// The Vercel menu for an account (⋯ menu, tray and the header's Deploy button).
+function deployMenu(id) {
+  const c = config.get();
+  const separate = c.vercel.separateAccounts;
+  const whose = separate ? `${config.account(id).name}'s Vercel login` : 'Vercel login, shared by both accounts';
+  const target = c.vercel.production ? 'production' : 'preview';
+  const folderName = (f) => path.basename(f) || f;
+  const item = (f) => {
+    const project = launchers.vercelProject(f);
+    const linked = project ? `Vercel project "${project.name || folderName(f)}"` : 'not set up on Vercel yet';
+    return { label: `${project ? 'Redeploy' : 'Deploy'} ${folderName(f)}   (${linked}, ${f})`, click: () => launch('deploy', id, f) };
+  };
+  const [last, ...older] = c.deployFolders.slice(0, 6);
+  const items = [];
+  if (last) {
+    const project = launchers.vercelProject(last);
+    items.push(
+      { label: `${project ? 'Redeploy' : 'Deploy'} ${folderName(last)} to ${target}`, accelerator: 'CmdOrCtrl+Shift+D', click: () => launch('deploy', id, last) },
+      { type: 'separator' },
+    );
+  }
+  if (older.length) {
+    items.push({ label: 'Your other projects', enabled: false }, ...older.map(item), { type: 'separator' });
+  }
+  return [
+    ...items,
+    { label: `Deploy ${last ? 'another' : 'a'} folder to Vercel (${target})…`, click: () => launch('deploy', id) },
+    { type: 'separator' },
+    { label: `Sign in to Vercel… (${whose})`, click: () => launch('vercel-login', id) },
+    { label: 'Sign out of Vercel', click: () => launch('vercel-logout', id) },
+  ];
+}
+
 // ---------- launchers ----------
 
-async function pickFolder(id) {
+async function pickFolder(id, title, defaultPath) {
   const r = await dialog.showOpenDialog(win && win.isVisible() ? win : undefined, {
-    title: `Open Claude Code as ${config.account(id).name} in…`,
+    title: title || `Open Claude Code as ${config.account(id).name} in…`,
     properties: ['openDirectory'],
-    defaultPath: config.get().recentFolders[0],
+    defaultPath: defaultPath || config.get().recentFolders[0],
   });
   return r.canceled ? null : r.filePaths[0];
 }
@@ -444,6 +487,36 @@ async function launch(kind, id, folder) {
       if (folder === null) return;
       launchers.openVSCode(id, acct, folder, app.getPath('userData'));
       toast(`VS Code is opening as ${acct.name}.`, 'ok');
+    } else if (kind === 'deploy' || kind === 'vercel-login' || kind === 'vercel-logout') {
+      const v = config.get().vercel;
+      const opts = {
+        production: v.production,
+        configDir: launchers.vercelConfigDir(id, app.getPath('userData'), v.separateAccounts),
+        label: acct.name,
+      };
+      if (kind === 'deploy') {
+        if (folder === undefined) {
+          const c = config.get();
+          folder = await pickFolder(id, 'Choose the website folder to deploy to Vercel', c.deployFolders[0] || c.recentFolders[0]);
+        }
+        if (!folder) return;
+        if (!fs.existsSync(folder)) {
+          config.removeDeployFolder(folder);
+          rebuildTray();
+          toast(`The folder ${folder} no longer exists, so it was removed from your Vercel projects.`, 'error');
+          return;
+        }
+        const project = launchers.vercelProject(folder);
+        config.addDeployFolder(folder);
+        rebuildTray();
+        launchers.openVercel(id, 'deploy', { ...opts, folder });
+        toast(project
+          ? `Redeploying ${path.basename(folder)} to Vercel project "${project.name || path.basename(folder)}" (${opts.production ? 'production' : 'preview'}) in a new terminal.`
+          : `Deploying ${path.basename(folder)} to Vercel in a new terminal. The first time, Vercel asks you to sign in and set up the project.`, 'ok');
+      } else {
+        launchers.openVercel(id, kind === 'vercel-login' ? 'login' : 'logout', opts);
+        toast(kind === 'vercel-login' ? 'A terminal opened to sign in to Vercel.' : 'A terminal opened to sign out of Vercel.', 'ok');
+      }
     } else if (kind === 'desktop') {
       launchers.openClaudeDesktop(id, acct, app.getPath('userData'));
       toast(`Claude Desktop is opening for ${acct.name}. Sign in there once with that account.`, 'ok');
@@ -496,6 +569,7 @@ function handleShortcut(e, input, id) {
   };
   if (input.shift && k === 'h') { e.preventDefault(); handoff(id, other); return; }
   if (input.shift && k === 'o') { e.preventDefault(); paneAction(id, 'new'); return; }
+  if (input.shift && k === 'd') { e.preventDefault(); redeployLast(id); return; }
   if (map[k]) { e.preventDefault(); map[k](); }
 }
 
@@ -503,7 +577,7 @@ function buildAppMenu() {
   const isMac = process.platform === 'darwin';
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(isMac ? [{ role: 'appMenu' }] : []),
-    { label: 'File', submenu: [{ label: 'Settings', accelerator: 'CmdOrCtrl+,', click: () => win.webContents.send('open-settings') }, { type: 'separator' }, { label: 'Quit Duet', accelerator: 'CmdOrCtrl+Q', click: quit }] },
+    { label: 'File', submenu: [{ label: 'Settings', accelerator: 'CmdOrCtrl+,', click: () => win.webContents.send('open-settings') }, { label: 'Redeploy last Vercel project', accelerator: 'CmdOrCtrl+Shift+D', click: () => redeployLast(focusedPane) }, { type: 'separator' }, { label: 'Quit Duet', accelerator: 'CmdOrCtrl+Q', click: quit }] },
     { role: 'editMenu' },
     {
       label: 'View', submenu: [
@@ -547,6 +621,7 @@ function rebuildTray() {
         { label: 'Open Claude Desktop', enabled: !!launchers.claudeDesktopPath(), click: () => launch('desktop', id) },
         { type: 'separator' },
         { label: 'Sign in to Claude Code…', click: () => launch('signin', id) },
+        { label: 'Deploy to Vercel', submenu: deployMenu(id) },
         { label: 'Refresh usage', click: () => usage.refresh(id) },
       ],
     };
@@ -607,6 +682,7 @@ ipcMain.handle('save-settings', (_e, s) => {
     autoSendBroadcast: !!s.autoSendBroadcast,
     closeToTray: !!s.closeToTray,
     openAtLogin: !!s.openAtLogin,
+    vercel: { separateAccounts: !!s.vercelSeparate, production: s.vercelTarget !== 'preview' },
   });
   app.setLoginItemSettings({ openAtLogin: !!s.openAtLogin, args: ['--hidden'] });
   rebuildTray();

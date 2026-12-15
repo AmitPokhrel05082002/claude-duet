@@ -7,6 +7,7 @@ Duet is a small desktop app for Windows (it also runs on macOS and Linux) that l
 - **Move a chat to the other account.** "Move to B ▸" copies the open conversation into a new chat in the other account, ready for you to send. You can also select text, right-click and choose "Ask B about this".
 - **Usage meters.** A 5-hour and a 7-day bar for each account, and a notification when one reaches 90% (you can change the level) so you know when to switch.
 - **Claude Code, VS Code and Claude Desktop per account.** Open a terminal with Claude Code signed in as A or B, in any folder, from the tray or the pane header. Both accounts share your settings, skills and chat history, so `claude --resume` shows chats from both: that is how you move a Claude Code session to the other account.
+- **Deploy to Vercel in one click.** The **Deploy** button in each pane (also in the ⋯ menu and the tray) publishes a website folder to Vercel. Duet remembers your recent folders and the Vercel project each one is linked to, so redeploying after a change is one click (or Ctrl+Shift+D). Both accounts use the same Vercel login by default; in Settings you can give each account its own.
 - **Tray icon.** It stays in the tray, shows both accounts' usage, and can start with Windows.
 
 > Duet is unofficial and not made by Anthropic. Check that your use of more than one account fits the terms of your plans.
@@ -47,6 +48,7 @@ This writes `dist/Duet Setup 0.1.0.exe` (an installer) and a portable `Duet 0.1.
 | Ctrl+Tab (in a pane) | Jump to the other pane |
 | Ctrl+Shift+H | Move this conversation to the other account |
 | Ctrl+Shift+O | New chat in this pane |
+| Ctrl+Shift+D | Redeploy your last Vercel project |
 | Ctrl+= / Ctrl+- / Ctrl+0 | Zoom the pane you're in |
 | Ctrl+, | Settings |
 
@@ -59,6 +61,7 @@ This writes `dist/Duet Setup 0.1.0.exe` (an installer) and a portable `Duet 0.1.
 | VS Code per account | A separate VS Code window with its own data folder, started with that account's `CLAUDE_CONFIG_DIR`. Your extensions are shared. |
 | Claude Desktop per account | *Experimental.* A second copy of the app on its own data folder (`--user-data-dir`). Needs the per-user install in `%LOCALAPPDATA%\AnthropicClaude`. Anthropic doesn't document this, so a future version of the app may ignore it. |
 | Usage meters | The same usage endpoint Claude Code's `/usage` reads, using the login Claude Code saved for each account. Duet checks every 5 minutes per account and never refreshes or changes tokens. The limits are shared by claude.ai, Desktop and Code, so one meter covers all of them. |
+| Deploy to Vercel | Opens a terminal running Vercel's own command-line tool (`vercel deploy --prod`, or a preview deploy if you choose that in Settings). The first time, Vercel asks you to sign in and to set up the project; after that a deploy needs no questions. Duet never sees your Vercel login: the tool keeps it. It uses `vercel` if you installed it; otherwise Duet installs it once into `%APPDATA%\Duet\tools` (needs [Node.js](https://nodejs.org)). With "separate Vercel login for each account" on, each account's login is kept in its own folder (`--global-config`). |
 | Moving a chat | Reads the open conversation's text from the page, opens a new chat in the other pane and puts the transcript in the message box. If claude.ai changes its page and this stops finding the box, the text is still copied to your clipboard. |
 
 Settings and pane data are kept in `%APPDATA%\Duet` (tray menu → *Open data folder*).

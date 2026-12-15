@@ -110,3 +110,47 @@ test('prepareClaudeProfile links shared folders and files', () => {
     process.env.HOME = old; process.env.USERPROFILE = oldUP;
   }
 });
+
+test('vercelArgs and vercelConfigDir build the Vercel command', () => {
+  const launchers = require('../src/launchers');
+  assert.deepStrictEqual(launchers.vercelArgs('deploy'), ['deploy', '--prod']);
+  assert.deepStrictEqual(launchers.vercelArgs('deploy', { production: false }), ['deploy']);
+  assert.deepStrictEqual(launchers.vercelArgs('login', { configDir: 'X' }), ['login', '--global-config', 'X']);
+  assert.strictEqual(launchers.vercelConfigDir('a', 'U', false), null);
+  assert.strictEqual(launchers.vercelConfigDir('b', 'U', true), path.join('U', 'profiles', 'b', 'vercel'));
+});
+
+test('Config keeps recent deploy folders and Vercel defaults', () => {
+  const c = new Config(tmp());
+  assert.deepStrictEqual(c.get().vercel, { separateAccounts: false, production: true });
+  c.addDeployFolder('one'); c.addDeployFolder('two'); c.addDeployFolder('one');
+  assert.deepStrictEqual(c.get().deployFolders, ['one', 'two']);
+});
+
+test('the Vercel runner starts the installed tool with node and passes arguments', () => {
+  const { spawnSync } = require('child_process');
+  const { VERCEL_RUNNER } = require('../src/launchers');
+  const dir = tmp();
+  const pkgDir = path.join(dir, 'node_modules', 'vercel');
+  fs.mkdirSync(path.join(pkgDir, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: 'vercel', bin: { vercel: './dist/vc.js', vc: './dist/vc.js' } }));
+  fs.writeFileSync(path.join(pkgDir, 'dist', 'vc.js'), 'console.log(JSON.stringify(process.argv.slice(2))); process.exit(3);');
+  const runner = path.join(dir, 'vercel-run.js');
+  fs.writeFileSync(runner, VERCEL_RUNNER);
+  const r = spawnSync(process.execPath, [runner, dir, 'deploy', '--prod', '--global-config', 'C:\\a b\\v'], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 3);
+  assert.deepStrictEqual(JSON.parse(r.stdout), ['deploy', '--prod', '--global-config', 'C:\\a b\\v']);
+});
+
+test('vercelProject reads the link the Vercel tool writes', () => {
+  const { vercelProject } = require('../src/launchers');
+  const dir = tmp();
+  assert.strictEqual(vercelProject(dir), null);
+  fs.mkdirSync(path.join(dir, '.vercel'));
+  fs.writeFileSync(path.join(dir, '.vercel', 'project.json'), JSON.stringify({ projectId: 'prj_1', orgId: 'team_1', projectName: 'my-site' }));
+  assert.deepStrictEqual(vercelProject(dir), { name: 'my-site' });
+  fs.writeFileSync(path.join(dir, '.vercel', 'project.json'), JSON.stringify({ projectId: 'prj_1', orgId: 'team_1' }));
+  assert.deepStrictEqual(vercelProject(dir), { name: null });
+  fs.writeFileSync(path.join(dir, '.vercel', 'project.json'), 'not json');
+  assert.strictEqual(vercelProject(dir), null);
+});

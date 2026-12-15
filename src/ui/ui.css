@@ -9,11 +9,11 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; user-select: none; }
 button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
 button:hover { background: #ffffff12; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover { filter: brightness(1.08); }
 button.icon { border: none; font-size: 17px; padding: 2px 8px; }
-input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+input, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
 
 #top { height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
 #top > * { -webkit-app-region: no-drag; }
@@ -45,7 +45,7 @@ input { font: inherit; color: inherit; background: var(--panel); border: 1px sol
 .bar.warn i { background: var(--warn); } .bar.bad i { background: var(--bad); }
 .has-usage .bar { display: block; }
 .narrow-head .title, .narrow-head .usage-text { display: none; }
-.tiny-head .actions button[data-act="recents"], .tiny-head .actions button[data-act="code"] { display: none; }
+.tiny-head .actions button[data-act="recents"], .tiny-head .actions button[data-act="code"], .tiny-head .actions button[data-act="deploy"] { display: none; }
 
 .overlay { position: fixed; inset: 46px 0 0 0; background: #00000080; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px; }
 .overlay[hidden] { display: none; }
